@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Viewport meta tag ensures responsive scaling on mobile, tablet, and desktop screens -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="UTF-8">
+  <title>Duplicate Complaint Ticket Merger</title>
+  <!-- Load Tailwind CSS for clean, modern layout and spacing -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Load Inter font for clear legibility -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* Apply Inter font globally and keep a soft civic background */
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f4f7fa;
+      color: #0f172a;
+    }
+    /* Smooth transition for the similarity progress bar */
+    .similarity-fill {
+      transition: width 0.35s ease, background-color 0.35s ease;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Top Civic Header Bar -->
+  <header class="bg-white border-b border-slate-200">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      <div class="flex items-center gap-3">
+        <!-- Simple Civic Ticket SVG Icon -->
+        <div class="w-10 h-10 rounded-xl bg-sky-700 text-white flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold text-slate-900">Duplicate Complaint Ticket Merger</h1>
+          <p class="text-xs sm:text-sm text-slate-500">Municipal Civic Complaint Checker • Text Normalization &amp; Cosine Similarity</p>
+        </div>
+      </div>
+      <span class="self-start sm:self-auto text-xs font-medium px-3 py-1 rounded-full bg-sky-50 text-sky-800 border border-sky-200">
+        Class 10 AI Prototype
+      </span>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+    <!-- Quick-Fill Sample Complaint Buttons Card -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm" aria-label="Sample complaints">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
+        <div>
+          <h2 class="text-sm font-semibold text-slate-800">Quick-Fill Sample Complaints</h2>
+          <p class="text-xs text-slate-500">Tap a civic topic below to load sample complaints automatically.</p>
+        </div>
+        <button
+          type="button"
+          id="clearBtn"
+          class="self-start sm:self-auto text-xs font-medium text-slate-600 hover:text-slate-900 px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 transition"
+        >
+          Clear All
+        </button>
+      </div>
+
+      <div class="flex flex-wrap gap-2" id="sampleButtonsContainer">
+        <button type="button" data-sample="garbage" class="sample-btn px-3 py-2 text-xs sm:text-sm font-medium rounded-xl bg-slate-100 hover:bg-sky-50 text-slate-700 hover:text-sky-800 border border-slate-200 hover:border-sky-300 transition">
+          Garbage (Duplicate)
+        </button>
+        <button type="button" data-sample="water" class="sample-btn px-3 py-2 text-xs sm:text-sm font-medium rounded-xl bg-slate-100 hover:bg-sky-50 text-slate-700 hover:text-sky-800 border border-slate-200 hover:border-sky-300 transition">
+          Water Supply (Duplicate)
+        </button>
+        <button type="button" data-sample="lights" class="sample-btn px-3 py-2 text-xs sm:text-sm font-medium rounded-xl bg-slate-100 hover:bg-sky-50 text-slate-700 hover:text-sky-800 border border-slate-200 hover:border-sky-300 transition">
+          Street Lights (Duplicate)
+        </button>
+        <button type="button" data-sample="potholes" class="sample-btn px-3 py-2 text-xs sm:text-sm font-medium rounded-xl bg-slate-100 hover:bg-sky-50 text-slate-700 hover:text-sky-800 border border-slate-200 hover:border-sky-300 transition">
+          Potholes (Duplicate)
+        </button>
+        <button type="button" data-sample="drains" class="sample-btn px-3 py-2 text-xs sm:text-sm font-medium rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 transition">
+          Drains vs. Park (Different)
+        </button>
+      </div>
+    </section>
+
+    <!-- Complaint Inputs & Action Button Card -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-sm space-y-5" aria-label="Complaint comparison form">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+        <!-- Complaint 1 -->
+        <div>
+          <label for="complaint1" class="block text-sm font-semibold text-slate-800 mb-2">
+            Complaint 1
+          </label>
+          <textarea
+            id="complaint1"
+            rows="3"
+            placeholder="Type or select Complaint 1 (e.g., Garbage is not collected in Sector 5)"
+            class="w-full rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-sky-600 focus:ring-2 focus:ring-sky-200 p-3 text-sm text-slate-900 outline-none transition"
+          ></textarea>
+        </div>
+
+        <!-- Complaint 2 -->
+        <div>
+          <label for="complaint2" class="block text-sm font-semibold text-slate-800 mb-2">
+            Complaint 2
+          </label>
+          <textarea
+            id="complaint2"
+            rows="3"
+            placeholder="Type or select Complaint 2 (e.g., Waste collection has not happened in Sector 5)"
+            class="w-full rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-sky-600 focus:ring-2 focus:ring-sky-200 p-3 text-sm text-slate-900 outline-none transition"
+          ></textarea>
+        </div>
+      </div>
+
+      <!-- Inline Validation / Status Message Box (replaces alert()) -->
+      <div id="validationBox" class="hidden rounded-xl bg-rose-50 border border-rose-200 text-rose-800 px-4 py-3 text-xs sm:text-sm font-medium">
+        Please enter text in both <strong>Complaint 1</strong> and <strong>Complaint 2</strong> before checking.
+      </div>
+
+      <!-- Check Duplicate Button -->
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-1">
+        <p class="text-xs text-slate-500">
+          Live normalization updates automatically as you type. Click <strong>Check Duplicate</strong> to compute similarity.
+        </p>
+        <button
+          type="button"
+          id="checkBtn"
+          class="w-full sm:w-auto px-6 py-3 rounded-xl bg-sky-700 hover:bg-sky-800 active:scale-[0.99] text-white font-semibold text-sm shadow-sm transition cursor-pointer"
+        >
+          Check Duplicate
+        </button>
+      </div>
+    </section>
+
+    <!-- Live Synonym Normalization Preview Card -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-sm space-y-4" aria-label="Live synonym normalization preview">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+        <div>
+          <h2 class="text-sm sm:text-base font-semibold text-slate-900">Live Synonym Normalization Preview</h2>
+          <p class="text-xs text-slate-500">
+            Standardizes common civic words: <span class="font-medium text-slate-700">garbage→waste, rubbish→waste, streetlight→street light, lamp→light, clogged→blocked, drainage→drain, pothole→road hole, sewage→dirty water</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5">
+          <div class="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Normalized Complaint 1</div>
+          <p id="norm1Preview" class="text-sm text-slate-800 font-medium min-h-[2.5rem] break-words">
+            <span class="text-slate-400 italic font-normal">Waiting for input...</span>
+          </p>
+        </div>
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5">
+          <div class="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Normalized Complaint 2</div>
+          <p id="norm2Preview" class="text-sm text-slate-800 font-medium min-h-[2.5rem] break-words">
+            <span class="text-slate-400 italic font-normal">Waiting for input...</span>
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Result Badge & Cosine Similarity Score Bar Card -->
+    <section id="resultSection" class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-sm space-y-5" aria-label="Duplicate check result">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h2 class="text-sm sm:text-base font-semibold text-slate-900">Comparison Result</h2>
+          <p id="resultExplanation" class="text-xs sm:text-sm text-slate-500 mt-0.5">
+            Select a sample or enter two complaints and click <strong>Check Duplicate</strong>.
+          </p>
+        </div>
+
+        <!-- Clear Result Badge -->
+        <div
+          id="resultBadge"
+          class="self-start sm:self-auto inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-bold bg-slate-100 text-slate-600 border border-slate-200"
+        >
+          <span id="badgeDot" class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+          <span id="badgeText">No Check Yet</span>
+        </div>
+      </div>
+
+      <!-- Cosine Similarity Score Bar -->
+      <div class="space-y-2">
+        <div class="flex items-center justify-between text-xs sm:text-sm">
+          <span class="font-semibold text-slate-700">Cosine Similarity Score</span>
+          <span id="similarityValue" class="font-bold text-slate-900 tabular-nums">0.00% (0.000)</span>
+        </div>
+        <div class="w-full h-4 rounded-full bg-slate-100 border border-slate-200 overflow-hidden">
+          <div id="similarityBar" class="similarity-fill h-full w-0 rounded-full bg-sky-600"></div>
+        </div>
+        <div class="flex justify-between text-[11px] text-slate-400">
+          <span>0.00 (Unrelated)</span>
+          <span>Threshold: ~0.35</span>
+          <span>1.00 (Identical)</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Simple Footer -->
+  <footer class="bg-white border-t border-slate-200 py-4 px-4 text-center text-xs text-slate-500">
+    Duplicate Complaint Ticket Merger • Built for Municipal Complaint Triage &amp; AI Learning
+  </footer>
+
+  <script>
+    // Synonym dictionary matching the project's text preprocessing rules
+    const SYNONYMS = {
+      "garbage": "waste",
+      "rubbish": "waste",
+      "streetlight": "street light",
+      "lamp": "light",
+      "clogged": "blocked",
+      "drainage": "drain",
+      "pothole": "road hole",
+      "sewage": "dirty water"
+    };
+
+    // Quick-fill municipal sample pairs
+    const SAMPLES = {
+      garbage: {
+        c1: "Garbage is not collected in Sector 5.",
+        c2: "Waste collection has not happened in Sector 5."
+      },
+      water: {
+        c1: "There is no water supply near the school.",
+        c2: "Water is not coming near the school."
+      },
+      lights: {
+        c1: "Street light is broken near the market.",
+        c2: "The streetlight lamp is not working near the market."
+      },
+      potholes: {
+        c1: "There is a large pothole on the main road.",
+        c2: "The road has a big road hole on the main road."
+      },
+      drains: {
+        c1: "Street light is broken near the market.",
+        c2: "The drain is blocked near the park."
+      }
+    };
+
+    // Grab DOM references safely
+    const complaint1El = document.getElementById("complaint1");
+    const complaint2El = document.getElementById("complaint2");
+    const norm1PreviewEl = document.getElementById("norm1Preview");
+    const norm2PreviewEl = document.getElementById("norm2Preview");
+    const checkBtnEl = document.getElementById("checkBtn");
+    const clearBtnEl = document.getElementById("clearBtn");
+    const validationBoxEl = document.getElementById("validationBox");
+    const resultBadgeEl = document.getElementById("resultBadge");
+    const badgeDotEl = document.getElementById("badgeDot");
+    const badgeTextEl = document.getElementById("badgeText");
+    const resultExplanationEl = document.getElementById("resultExplanation");
+    const similarityValueEl = document.getElementById("similarityValue");
+    const similarityBarEl = document.getElementById("similarityBar");
+
+    /**
+     * Normalizes input text by lowercasing, stripping punctuation,
+     * and replacing civic synonyms with standard terms.
+     */
+    function normalizeText(text) {
+      if (!text || !text.trim()) return "";
+      let cleaned = text
+        .toLowerCase()
+        .replace(/[^a-z0-9\s]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+
+      // Sort keys by length descending so multi-word or longer words replace cleanly
+      const keys = Object.keys(SYNONYMS).sort((a, b) => b.length - a.length);
+      for (const word of keys) {
+        const regex = new RegExp(`\\b${word}\\b`, "gi");
+        cleaned = cleaned.replace(regex, SYNONYMS[word]);
+      }
+
+      return cleaned.replace(/\s+/g, " ").trim();
+    }
+
+    /**
+     * Builds unigram + bigram term frequency map for a normalized string.
+     */
+    function getNgramCounts(normalizedStr) {
+      const counts = new Map();
+      if (!normalizedStr) return counts;
+
+      const tokens = normalizedStr.split(" ").filter(Boolean);
+      for (let i = 0; i < tokens.length; i++) {
+        // Unigram
+        const uni = tokens[i];
+        counts.set(uni, (counts.get(uni) || 0) + 1);
+
+        // Bigram (1-2 n-grams to match the project settings)
+        if (i < tokens.length - 1) {
+          const bi = `${tokens[i]}_${tokens[i + 1]}`;
+          counts.set(bi, (counts.get(bi) || 0) + 1);
+        }
+      }
+      return counts;
+    }
+
+    /**
+     * Computes cosine similarity between two n-gram frequency maps.
+     * Returns a value between 0 and 1.
+     */
+    function computeCosineSimilarity(mapA, mapB) {
+      if (mapA.size === 0 || mapB.size === 0) return 0;
+
+      let dotProduct = 0;
+      for (const [term, countA] of mapA.entries()) {
+        if (mapB.has(term)) {
+          dotProduct += countA * mapB.get(term);
+        }
+      }
+
+      let normA = 0;
+      for (const countA of mapA.values()) {
+        normA += countA * countA;
+      }
+
+      let normB = 0;
+      for (const countB of mapB.values()) {
+        normB += countB * countB;
+      }
+
+      const denominator = Math.sqrt(normA) * Math.sqrt(normB);
+      if (!denominator) return 0;
+
+      const score = dotProduct / denominator;
+      return Math.max(0, Math.min(1, score));
+    }
+
+    /**
+     * Updates the live synonym normalization preview boxes.
+     */
+    function updateLiveNormalization() {
+      const n1 = normalizeText(complaint1El.value);
+      const n2 = normalizeText(complaint2El.value);
+
+      norm1PreviewEl.textContent = n1 || "";
+      if (!n1) {
+        norm1PreviewEl.innerHTML = '<span class="text-slate-400 italic font-normal">Waiting for input...</span>';
+      }
+
+      norm2PreviewEl.textContent = n2 || "";
+      if (!n2) {
+        norm2PreviewEl.innerHTML = '<span class="text-slate-400 italic font-normal">Waiting for input...</span>';
+      }
+    }
+
+    /**
+     * Evaluates similarity and updates the badge and similarity bar.
+     */
+    function evaluateComplaints() {
+      try {
+        const raw1 = complaint1El.value.trim();
+        const raw2 = complaint2El.value.trim();
+
+        if (!raw1 || !raw2) {
+          validationBoxEl.classList.remove("hidden");
+          return;
+        }
+        validationBoxEl.classList.add("hidden");
+
+        const norm1 = normalizeText(raw1);
+        const norm2 = normalizeText(raw2);
+        updateLiveNormalization();
+
+        const vec1 = getNgramCounts(norm1);
+        const vec2 = getNgramCounts(norm2);
+        const similarity = computeCosineSimilarity(vec1, vec2);
+        const percentage = (similarity * 100).toFixed(1);
+
+        // Update similarity bar & readout
+        similarityBarEl.style.width = `${Math.max(4, similarity * 100)}%`;
+        similarityValueEl.textContent = `${percentage}% (${similarity.toFixed(3)})`;
+
+        // Threshold for duplicate classification after synonym normalization
+        const isDuplicate = similarity >= 0.35;
+
+        if (isDuplicate) {
+          resultBadgeEl.className =
+            "self-start sm:self-auto inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-bold bg-emerald-50 text-emerald-800 border border-emerald-300";
+          badgeDotEl.className = "w-2.5 h-2.5 rounded-full bg-emerald-600";
+          badgeTextEl.textContent = "Duplicate Complaint (1)";
+          similarityBarEl.className = "similarity-fill h-full rounded-full bg-emerald-600";
+          resultExplanationEl.textContent =
+            "Both complaints share strong normalized wording and location overlap, indicating they likely report the same issue.";
+        } else {
+          resultBadgeEl.className =
+            "self-start sm:self-auto inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-bold bg-amber-50 text-amber-900 border border-amber-300";
+          badgeDotEl.className = "w-2.5 h-2.5 rounded-full bg-amber-600";
+          badgeTextEl.textContent = "Different Complaints (0)";
+          similarityBarEl.className = "similarity-fill h-full rounded-full bg-amber-500";
+          resultExplanationEl.textContent =
+            "Low wording overlap after normalization suggests these two tickets describe different issues or locations.";
+        }
+      } catch (err) {
+        validationBoxEl.textContent = "Could not compare complaints. Please check your text and try again.";
+        validationBoxEl.classList.remove("hidden");
+      }
+    }
+
+    /**
+     * Resets inputs, previews, and result display.
+     */
+    function resetAll() {
+      complaint1El.value = "";
+      complaint2El.value = "";
+      validationBoxEl.classList.add("hidden");
+      updateLiveNormalization();
+
+      resultBadgeEl.className =
+        "self-start sm:self-auto inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-bold bg-slate-100 text-slate-600 border border-slate-200";
+      badgeDotEl.className = "w-2.5 h-2.5 rounded-full bg-slate-400";
+      badgeTextEl.textContent = "No Check Yet";
+      resultExplanationEl.innerHTML =
+        'Select a sample or enter two complaints and click <strong>Check Duplicate</strong>.';
+      similarityValueEl.textContent = "0.00% (0.000)";
+      similarityBarEl.style.width = "0%";
+      similarityBarEl.className = "similarity-fill h-full rounded-full bg-sky-600";
+    }
+
+    // Attach event listeners
+    complaint1El.addEventListener("input", updateLiveNormalization);
+    complaint2El.addEventListener("input", updateLiveNormalization);
+    checkBtnEl.addEventListener("click", evaluateComplaints);
+    clearBtnEl.addEventListener("click", resetAll);
+
+    document.querySelectorAll(".sample-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const key = btn.getAttribute("data-sample");
+        const pair = SAMPLES[key];
+        if (pair) {
+          complaint1El.value = pair.c1;
+          complaint2El.value = pair.c2;
+          validationBoxEl.classList.add("hidden");
+          evaluateComplaints();
+        }
+      });
+    });
+
+    // Initialize preview state on page load
+    updateLiveNormalization();
+  </script>
+</body>
+</html>
